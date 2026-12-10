@@ -1670,6 +1670,15 @@ h1 .gloss{width:22px; height:22px; font-size:14px;}
 .saved-flash{position:fixed; z-index:3000; background:#2E7D4F; color:#fff; font-size:13px; font-weight:700; padding:4px 10px; border-radius:12px; box-shadow:0 2px 8px rgba(0,0,0,.18); pointer-events:none; transition:opacity .4s, transform .4s;}
 .saved-flash.out{opacity:0; transform:translateY(-6px);}
 @media print{ .gloss, .saved-flash{display:none !important;} }
+
+/* Retour visuel immédiat */
+.is-pressed{filter:brightness(.92);}
+#nav-progress{position:fixed; top:0; left:0; height:3px; width:0; background:#45A0A2; z-index:5000; pointer-events:none; opacity:0;}
+#nav-progress.on{opacity:1; width:70%; transition:width .6s ease-out;}
+
+tr.rebut-todo > td{background:#FFF8E6;}
+.rebut-sap{display:inline-flex; align-items:center; gap:6px; cursor:pointer;}
+.rebut-sap input{width:18px; height:18px; cursor:pointer;}
 </style>
 </head>
 <body>
@@ -4181,10 +4190,10 @@ function proprContamination(){
 
   html += '<div class="eyebrow" style="margin-top:24px; margin-bottom:8px;">Historique des résultats</div>';
   html += '<div class="table-wrap"><table><thead><tr>'+
-    '<th>Ligne</th><th>Référence</th><th>Mois</th><th>Type</th><th>Masse principale</th><th>Statut</th><th>Dépassement(s)</th><th>Collecté le</th><th></th>'+
+    '<th>Ligne</th><th>Référence</th><th>Mois</th><th>Type</th><th>Masse principale</th><th>Statut</th><th>Dépassement(s)</th><th>Collecté le</th><th>Rebut</th><th></th>'+
     '</tr></thead><tbody>';
   if(!pageItems.length){
-    html += '<tr><td colspan="9">'+emptyState('Aucun résultat enregistré.')+'</td></tr>';
+    html += '<tr><td colspan="10">'+emptyState('Aucun résultat enregistré.')+'</td></tr>';
   } else {
     pageItems.forEach(function(c){
       var moisLabel = MONTHS_FR[c.mois].charAt(0).toUpperCase()+MONTHS_FR[c.mois].slice(1)+' '+c.annee;
@@ -4198,6 +4207,7 @@ function proprContamination(){
         '<td>'+contamGravBadge(c)+'</td>'+
         '<td class="tiny">'+(c.statut==='nc'? esc(contamNcAnalysis(c).over.map(contamOverShort).join(' · ') || 'Détail non saisi') : '')+'</td>'+
         '<td class="num tiny">'+fmtDate(c.collecteDate)+'</td>'+
+        '<td>'+contamRebutCell(c)+'</td>'+
         '<td><button class="btn small" data-action="view-contam" data-id="'+c.id+'">Détail</button></td></tr>';
     });
   }
@@ -4211,8 +4221,71 @@ function proprContamination(){
     '</div>';
   }
 
+  html += contamRebutListHtml();
   return html;
 }
+
+// ---------- Pièces analysées mises au rebut : suivi de la déclaration dans SAP ----------
+// 1) Après le résultat, « Pièce en rebut » indique que la pièce part au rebut.
+// 2) Une fois le rebut saisi dans SAP, on coche « Déclarée sur SAP » : on sait quelles pièces sont déclarées ou non.
+var contamRebutFiltre = 'a_declarer';   // 'a_declarer' | 'toutes'
+function contamRebutCell(c){
+  if(!c.rebut) return '<button class="btn small" data-action="contam-rebut" data-id="'+c.id+'" title="Indiquer que la pièce analysée part au rebut">Pièce en rebut</button>';
+  if(c.rebut.sap) return badge('ok','Déclarée SAP');
+  return badge('warn','Rebut à déclarer');
+}
+function contamRebutListHtml(){
+  var all = DATA.contamination.filter(function(c){ return c.rebut; });
+  var nTodo = all.filter(function(c){ return !c.rebut.sap; }).length;
+  var rows = all.filter(function(c){ return contamRebutFiltre==='toutes' || !c.rebut.sap; })
+    .sort(function(a,b){ return (!!a.rebut.sap - !!b.rebut.sap) || String(b.rebut.date||'').localeCompare(String(a.rebut.date||'')); });
+  var h = '<div class="card contam-rebut" style="margin-top:24px;"><div class="toolbar" style="margin-bottom:8px;"><div class="left">'+
+    '<div class="eyebrow" style="margin:0;">Pièces en rebut · déclaration SAP</div>'+
+    (nTodo ? badge('warn', nTodo+' à déclarer') : (all.length ? badge('ok','Toutes déclarées') : ''))+
+    '</div><div class="right">'+
+    '<button class="btn small'+(contamRebutFiltre!=='toutes'?' seg-on':'')+'" data-action="contam-rebut-filtre" data-v="a_declarer">À déclarer</button>'+
+    '<button class="btn small'+(contamRebutFiltre==='toutes'?' seg-on':'')+'" data-action="contam-rebut-filtre" data-v="toutes">Toutes ('+all.length+')</button>'+
+    '</div></div>';
+  if(!all.length) return h+'<p class="tiny" style="margin:0;">Aucune pièce en rebut pour l\'instant. Après la saisie d\'un résultat, cliquez sur « Pièce en rebut » dans l\'historique ci-dessus.</p></div>';
+  if(!rows.length) return h+'<p class="tiny" style="margin:0;">Toutes les pièces en rebut sont déclarées sur SAP.</p></div>';
+  h += '<div class="table-wrap"><table><thead><tr><th>Ligne</th><th>Référence</th><th>Mois</th><th>N° série</th><th>Résultat</th><th>Mise en rebut</th><th style="text-align:center;">Déclarée sur SAP</th><th></th></tr></thead><tbody>'+
+    rows.map(function(c){
+      var moisLabel = MONTHS_FR[c.mois].charAt(0).toUpperCase()+MONTHS_FR[c.mois].slice(1)+' '+c.annee;
+      var sap = c.rebut.sap;
+      return '<tr'+(sap?'':' class="rebut-todo"')+'><td>'+esc(c.ligne)+'</td><td>'+esc(c.ref)+'</td><td>'+moisLabel+'</td><td class="num">'+esc(c.serie||'-')+'</td><td>'+contamGravBadge(c)+'</td>'+
+        '<td class="tiny">'+fmtDate(c.rebut.date)+(c.rebut.par? ' · '+esc(c.rebut.par) : '')+'</td>'+
+        '<td style="text-align:center;"><label class="rebut-sap"><input type="checkbox" data-action="contam-rebut-sap" data-id="'+c.id+'"'+(sap?' checked':'')+'>'+(sap? ' <span class="tiny">'+fmtDate(sap.date)+(sap.par? ' · '+esc(sap.par) : '')+'</span>' : ' <span class="tiny">à cocher une fois saisi dans SAP</span>')+'</label></td>'+
+        '<td>'+(sap? '' : '<button class="btn small" data-action="contam-rebut-annuler" data-id="'+c.id+'" title="La pièce ne part finalement pas au rebut">Annuler</button>')+'</td></tr>';
+    }).join('')+'</tbody></table></div>';
+  return h+'</div>';
+}
+async function contamRebutSet(id, what, val){
+  var c = DATA.contamination.find(function(x){ return x.id===id; }); if(!c) return;
+  var who = currentUser ? currentUser.displayName : '';
+  var lib = c.ligne+' · '+c.ref+' - '+MONTHS_FR[c.mois]+' '+c.annee+(c.serie? ' (n° '+c.serie+')' : '');
+  if(what==='rebut'){ c.rebut = {date:todayStr(), par:who}; logChange('Contamination', 'Pièce mise en rebut', lib); }
+  else if(what==='annuler'){ delete c.rebut; logChange('Contamination', 'Rebut annulé', lib); }
+  else if(what==='sap'){
+    if(!c.rebut) c.rebut = {date:todayStr(), par:who};
+    if(val) c.rebut.sap = {date:todayStr(), par:who}; else delete c.rebut.sap;
+    logChange('Contamination', val ? 'Rebut déclaré sur SAP' : 'Déclaration SAP retirée', lib);
+  }
+  await save('contamination');
+  if(what==='rebut') toast('Pièce en rebut : elle apparaît dans « Pièces en rebut · déclaration SAP » en bas de page.');
+  render();
+}
+document.addEventListener('click', async function(e){
+  var b = e.target.closest && e.target.closest('[data-action="contam-rebut"], [data-action="contam-rebut-annuler"], [data-action="contam-rebut-filtre"]');
+  if(!b) return;
+  e.stopPropagation();
+  if(b.dataset.action==='contam-rebut-filtre'){ contamRebutFiltre = b.dataset.v; render(); return; }
+  if(b.dataset.action==='contam-rebut-annuler'){ if(!await uiConfirm('Retirer cette pièce de la liste des rebuts ?', {okLabel:'Retirer'})) return; await contamRebutSet(b.dataset.id, 'annuler'); return; }
+  await contamRebutSet(b.dataset.id, 'rebut');
+});
+document.addEventListener('change', async function(e){
+  var t = e.target; if(!t || t.dataset.action!=='contam-rebut-sap') return;
+  await contamRebutSet(t.dataset.id, 'sap', t.checked);
+});
 
 function contamCollecteForm(){
   var s = contamCollecteState;
@@ -4494,9 +4567,11 @@ async function handleSaveAnalyseContam(id){
   });
   rec.values = values;
   rec.statut = contamConformite(rec.ref, values);
+  rec.resultatDate = rec.resultatDate || todayStr();
   var rapportEl = document.getElementById('af-'+id+'-rapport');
   if(rapportEl && rapportEl.value) rec.rapport = rapportEl.value;
   await save('contamination');
+  if(rec.statut!=='nc') toast('Résultat enregistré. Si la pièce part au rebut : bouton « Pièce en rebut » dans l\'historique des résultats.');
   if(rec.statut==='nc'){
     var msg, description;
     var anS = contamNcAnalysis(rec), gS = CONTAM_GRAVITES[anS.grav];
@@ -13204,7 +13279,7 @@ function formDirtyCheckOpen(){
   if(!open) formDirty = false;
 }
 document.addEventListener('click', async function(e){
-  if(navBypass || !formDirty) return;
+  if(navBypass || navReplay || !formDirty) return;
   var nav = e.target.closest && e.target.closest('#sidebar-nav [data-tab], #sidebar-nav [data-merge], [data-action="nav-sub"], #sidebar-secteur, [data-action="logout"]');
   if(!nav) return;
   e.stopPropagation(); e.preventDefault();
@@ -13216,6 +13291,33 @@ document.addEventListener('click', async function(e){
   }
 }, true);
 window.addEventListener('beforeunload', function(e){ if(formDirty){ e.preventDefault(); e.returnValue = ''; } });
+
+
+// ==================== RÉACTIVITÉ : retour visuel immédiat au clic ====================
+// Le changement d'onglet / de vue redessine toute la page (jusqu'à quelques centaines de ms sur un PC lent).
+// On montre d'abord le bouton sélectionné et une barre de chargement, puis on lance l'affichage à l'image suivante.
+var NAV_FAST_SEL = '#sidebar-nav [data-tab], #sidebar-nav [data-merge], [data-action="nav-sub"], [data-action="chokko-ligne"], [data-action="chokko-view"], [data-action="chokko-gridmode"], .subtabs > button, [data-action="pset-sub"], [data-action="formations-sort"], [data-action="prison-zone-filter"], [data-action="actions-view-secteur"], [data-action="actions-view-all"], [data-action="tr-fold"], [data-action="pa-open"], tr.row-click';
+var navReplay = false;
+function navProgress(on){
+  var bar = document.getElementById('nav-progress');
+  if(on){ if(!bar){ bar = document.createElement('div'); bar.id = 'nav-progress'; document.body.appendChild(bar); } bar.className = 'on'; }
+  else if(bar){ bar.className = ''; }
+}
+document.addEventListener('click', function(e){
+  if(navReplay || navBypass || e.defaultPrevented || !e.isTrusted) return;
+  var el = e.target.closest && e.target.closest(NAV_FAST_SEL);
+  if(!el || el.disabled) return;
+  if(e.target.closest('input, select, textarea, a')) return;
+  e.stopImmediatePropagation(); e.preventDefault();
+  el.classList.add('is-pressed');
+  if(el.closest('#sidebar-nav')){ document.querySelectorAll('#sidebar-nav .active').forEach(function(x){ if(x!==el) x.classList.remove('active'); }); el.classList.add('active'); }
+  else if(el.parentElement && (el.classList.contains('nav-subtab') || el.closest('.subtabs'))){ Array.prototype.forEach.call(el.parentElement.children, function(x){ if(x!==el) x.classList.remove('active'); }); el.classList.add('active'); }
+  navProgress(true);
+  requestAnimationFrame(function(){ setTimeout(function(){
+    navReplay = true;
+    try{ if(el.isConnected) el.click(); } finally { navReplay = false; el.classList.remove('is-pressed'); navProgress(false); }
+  }, 0); });
+}, true);
 
 // ==================== MISE EN ÉVIDENCE DE CE QUI S'OUVRE ====================
 // Quand un clic ouvre quelque chose dans l'onglet (formulaire, ligne en modification, fiche détaillée),
@@ -13506,6 +13608,7 @@ async function handleParamClick(e){
 // Garde-fou : un champ qui perd le focus pendant qu'on remplace la page peut relancer un affichage
 // au milieu du premier (erreur « The node to be removed is no longer a child of this node »).
 // Dans ce cas, le second affichage est simplement repoussé juste après.
+try{ if(typeof Chart!=='undefined'){ Chart.defaults.animation = false; } }catch(e){}   // graphiques affichés directement, sans animation
 var renderBusy = false, renderAgain = false;
 function render(){
   if(renderBusy){ renderAgain = true; return; }
