@@ -1679,6 +1679,118 @@ h1 .gloss{width:22px; height:22px; font-size:14px;}
 tr.rebut-todo > td{background:#FFF8E6;}
 .rebut-sap{display:inline-flex; align-items:center; gap:6px; cursor:pointer;}
 .rebut-sap input{width:18px; height:18px; cursor:pointer;}
+
+/* ==================== TÉLÉPHONE ET PETITE TABLETTE (écrans ≤ 820 px) : rien ne change sur ordinateur ==================== */
+.lbl-short{display:none;}
+@media (max-width:820px){
+  html, body{max-width:100%; overflow-x:hidden;}
+  .lbl-long{display:none;} .lbl-short{display:inline;}
+  /* champs en 16 px : évite le zoom automatique du téléphone quand on touche un champ */
+  input, select, textarea{font-size:16px !important;}
+  .app-content{padding:0 12px 24px; min-width:0; max-width:100vw;}
+  #view{min-width:0; max-width:100%;}
+  /* En-tête collé en haut : menu, titre, interrupteur et déconnexion sur une ligne */
+  header.top{position:sticky; top:0; z-index:60; background:var(--bg); margin:0 -12px 12px; padding:8px 12px; gap:8px; flex-wrap:nowrap; align-items:center; border-bottom:1px solid var(--border); box-shadow:0 2px 6px rgba(0,0,0,.04);}
+  header.top > div:first-child{min-width:0;}
+  header.top > div:last-child{gap:6px !important;}
+  header.top h1{font-size:19px !important; gap:6px; flex-wrap:nowrap; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; display:block;}
+  header.top h1 .pp-reopen, header.top h1 .tab-cfg-btn{display:none;}
+  header.top h1 .gloss{width:18px; height:18px; font-size:12px;}
+  header.top .sub{display:none;}
+  #mobile-menu-btn{padding:8px 11px; font-size:18px; margin-right:8px;}
+  #sync-indicator{display:none !important;}
+  .userbox{gap:6px;}
+  .userbox > div:first-child{display:none;}
+  .userbox .btn{padding:7px 9px; font-size:13px;}
+  .simple-switch .sw{width:26px;}
+  /* Menu latéral : plus large, gros boutons faciles à toucher */
+  .sidebar{width:min(300px, 86vw) !important;}
+  .sidebar-item, .sidebar-standalone{padding-top:11px !important; padding-bottom:11px !important; font-size:15px !important;}
+  /* Encart Premiers pas : texte sur plusieurs lignes, boutons dessous */
+  .pp-box{flex-direction:column; align-items:stretch; gap:6px; padding:10px 12px;}
+  /* sur téléphone, l'encart est replié : on touche le titre pour voir les étapes */
+  .pp-box:not(.pp-open) .pp-steps{display:none;}
+  .pp-title{cursor:pointer; margin:0;}
+  .pp-title::after{content:'  ▸ voir'; font-weight:500; font-size:12.5px; color:#45A0A2;}
+  .pp-box.pp-open .pp-title::after{content:'  ▾';}
+  .pp-ico{display:none;}
+  .pp-steps li{white-space:normal; overflow:visible;}
+  .pp-btns{flex-direction:row;}
+  /* Sous-onglets : défilement horizontal au lieu de plusieurs lignes */
+  .nav-subtabs, .subtabs{flex-wrap:nowrap !important; overflow-x:auto; -webkit-overflow-scrolling:touch; scrollbar-width:none;}
+  .nav-subtabs::-webkit-scrollbar, .subtabs::-webkit-scrollbar{display:none;}
+  .nav-subtab, .subtabs > button{flex-shrink:0;}
+  /* Barres d'outils : boutons qui passent à la ligne, cibles plus grandes */
+  #view .toolbar, .chk-bar{flex-wrap:wrap; gap:8px;}
+  #view .toolbar .left, #view .toolbar .right, .chk-bar-l, .chk-bar-r{flex-wrap:wrap; gap:6px;}
+  button.btn{min-height:38px;}
+  button.btn.small{min-height:34px; padding:6px 10px;}
+  .grp-label{width:100%; margin:0;}
+  .chk-bar-l .grp-label{width:auto;}
+  /* Cartes et tableaux : jamais plus larges que l'écran, défilement dans le tableau */
+  .card{padding:14px !important; max-width:100%; box-sizing:border-box;}
+  .table-wrap, #view .card > table, #view .section > table{max-width:100%; overflow-x:auto; -webkit-overflow-scrolling:touch;}
+  .table-wrap table{min-width:100%;}
+  .table-wrap td, .table-wrap th{padding:8px 8px;}
+  .table-wrap td:first-child, .table-wrap th:first-child{position:sticky; left:0; background:var(--surface); z-index:1; box-shadow:1px 0 0 var(--border);}
+  tr.row-editing > td:first-child, tr.fp-open > td:first-child{background:#FFF6D6;}
+  /* CHOKKO : la grille défile sur le côté, le nom du défaut reste visible */
+  .chokko-grid{font-size:13px !important;}
+  .chokko-grid th.chk-col-label, .chokko-grid td:first-child{position:sticky; left:0; z-index:2; background:#fff; max-width:140px; white-space:normal !important;}
+  .statgrid, .stats, .grid-4, .ap-kpis, .qos-kpis, .defs-kpis{grid-template-columns:repeat(2, minmax(0,1fr)) !important;}
+  .statcard .val{font-size:22px !important;}
+  .chart-box{height:220px !important;}
+  /* Fenêtres : plein écran sur téléphone */
+  /* fenêtres en « feuille » qui monte du bas ; les grandes (import, réglages) prennent tout l'écran */
+  .modal-overlay{align-items:flex-end !important; justify-content:center !important; padding:0 !important;}
+  .modal-box, .edit-modal-box{max-width:100vw !important; width:100vw !important; max-height:94dvh !important; border-radius:16px 16px 0 0 !important; margin:0 !important; overflow:auto; box-sizing:border-box; padding:18px 16px calc(14px + env(safe-area-inset-bottom)) !important;}
+  .wz-modal-box, .pi-box{height:100dvh; max-height:100dvh !important; border-radius:0 !important;}
+  .edit-modal-grid{grid-template-columns:1fr;}
+  .edit-modal-foot, .wz-modal-foot{position:sticky; bottom:0; background:inherit; padding-bottom:6px; flex-wrap:wrap;}
+  .edit-modal-foot .btn, .wz-modal-foot .btn{flex:1;}
+  /* Formulaires sur une colonne */
+  form.entryform, div.entryform, .entryform.cols3, .pa-ecart{grid-template-columns:1fr !important;}
+  .pa-item{grid-template-columns:1fr !important;}
+  .pa-rep{display:grid; grid-template-columns:repeat(3,1fr);}
+  .pa-btn{padding:10px 4px; font-size:13px;}
+  /* Période ◀ ▶ et menus */
+  .pnav{max-width:100%;}
+  .tb-more-menu{right:auto; left:0;}
+  /* Mon travail */
+  .prio-grid{grid-template-columns:1fr !important;}
+  /* Synthèse / pareto */
+  .pp-head{flex-direction:column; align-items:stretch;}
+  .pp-l{width:50%;}
+}
+
+/* Graphiques et grilles : ne jamais dépasser leur conteneur (toutes tailles d'écran) */
+canvas{max-width:100%;}
+.pf-minis > *, .grid > *, .grid-2 > *, .grid-3 > *, .grid-4 > *, .chart-box, .pf-mini-c{min-width:0;}
+@media (max-width:820px){
+  .tb-more-menu{position:fixed !important; left:12px !important; right:12px !important; top:auto !important; bottom:calc(12px + env(safe-area-inset-bottom)); min-width:0; z-index:300; box-shadow:0 -4px 24px rgba(0,0,0,.2);}
+  .tb-more-item{padding:12px; font-size:15px;}
+  #view .toolbar > *, #view .toolbar .left, #view .toolbar .right{min-width:0; max-width:100%;}
+  #view .toolbar .left > *{max-width:100%;}
+  #view select{max-width:100%;}
+  .badge{white-space:normal;}
+  #view .card *{max-width:100%;}
+  #view .card table *, #view .table-wrap *{max-width:none;}
+  #view div[style*="display:flex"], #view div[style*="display: flex"]{flex-wrap:wrap;}
+  #view .statcard{min-width:0; flex:1 1 140px;}
+}
+
+@media (max-width:820px){
+  .ms-grid{grid-template-columns:repeat(2, minmax(0,1fr)) !important; gap:6px !important;}
+  .ms-grid > *{padding:8px 6px !important;}
+  .ms-grid > * div{padding-top:4px !important; padding-bottom:4px !important;}
+}
+@media (max-width:440px){
+  .simple-switch{padding:7px 8px !important;}
+  .simple-switch .lbl-short{display:none;}
+  header.top h1 .gloss{display:none;}
+  header.top h1{font-size:17px !important;}
+  #mobile-menu-btn{margin-right:6px; padding:7px 9px;}
+}
 </style>
 </head>
 <body>
@@ -13423,6 +13535,20 @@ document.addEventListener('click', async function(e){
   else if(a==='pp-show'){ await ppSetHidden(currentTab, false); window.scrollTo(0,0); }
   else if(a==='simple-toggle'){ await simpleToggle(); }
 }, true);
+document.addEventListener('click', function(e){
+  var t = e.target.closest && e.target.closest('.pp-title');
+  if(t){ var bx = t.closest('.pp-box'); if(bx) bx.classList.toggle('pp-open'); return; }
+  // encart ouvert sur téléphone : un appui ailleurs le referme
+  if(!(e.target.closest && e.target.closest('.pp-box'))) document.querySelectorAll('.pp-box.pp-open').forEach(function(b){ b.classList.remove('pp-open'); });
+});
+// Menu latéral sur téléphone : il se ferme en touchant l'écran à côté, avec Échap, ou en le glissant vers la gauche
+function closeMobileSidebar(){ if(!sidebarMobileOpen) return; sidebarMobileOpen = false; renderNav(); }
+document.addEventListener('click', function(e){ if(e.target && e.target.id==='sidebar-backdrop'){ e.stopPropagation(); closeMobileSidebar(); } }, true);
+document.addEventListener('keydown', function(e){ if(e.key==='Escape') closeMobileSidebar(); });
+(function(){ var x0 = null, y0 = null;
+  document.addEventListener('touchstart', function(e){ if(!sidebarMobileOpen || !e.target.closest || !e.target.closest('#sidebar, #sidebar-backdrop')) { x0 = null; return; } x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; }, {passive:true});
+  document.addEventListener('touchend', function(e){ if(x0===null) return; var t = e.changedTouches[0], dx = t.clientX-x0, dy = t.clientY-y0; x0 = null; if(dx < -60 && Math.abs(dy) < 60) closeMobileSidebar(); }, {passive:true});
+})();
 
 // ==================== ÉTAPES DES ENCARTS « PREMIERS PAS » (par onglet) ====================
 // Un bouton rond en bas à droite ouvre l'aide de l'onglet affiché : à quoi il sert, comment s'en servir,
@@ -13441,7 +13567,7 @@ var HELP = [
   {id:'perf', tab:'perf', titre:'Audits de perf', quoi:'Le résultat des audits de performance par ligne, mois par mois, et l\'avancement des audits de tous vos secteurs.',
     etapes:['« + Saisir un audit de perf » : ligne, mois, puis le résultat en % ou les réponses aux questions si votre secteur en a.', 'Le tableau annuel colore chaque résultat selon les seuils.', '« Imprimer » dans l\'avancement : la liste A4 de ce qui manque, pour le responsable qualité.']},
   {id:'metro', tab:'metro', titre:'Métrologie', quoi:'La liste des instruments de mesure avec leur date de validité.',
-    etapes:['« + Ajouter un instrument » : désignation, ligne, lieu, n° de moyen, échéance, pièce jointe (PV).', 'Le statut passe en orange avant l\'échéance et en rouge une fois dépassée. La liste « Toutes les lignes » filtre par ligne.', 'Après un étalonnage : « Modifier » sur la ligne, nouvelle échéance, « Valider ». Le bouton Supprimer est dans ce même mode Modifier.']},
+    etapes:['« + Ajouter un instrument » : désignation, ligne, lieu, n° de moyen, échéance, pièce jointe (PV).', 'Le statut passe en orange avant l\'échéance et en rouge une fois dépassée. La liste « Toutes les lignes » filtre par ligne.', 'Après un étalonnage : cliquez sur la ligne, saisissez la nouvelle échéance, « Enregistrer ». Le bouton Supprimer est dans cette même fenêtre.']},
   {id:'site', tab:'site', titre:'Vue site', quoi:'Pour le responsable qualité : le « Mon travail » de chaque secteur, pour voir d\'un coup d\'œil ce qui est en retard, où et chez qui. Visible pour les profils cochés « Responsable (Vue site) » dans Paramètres > profils.',
     etapes:['Le tableau donne, secteur par secteur : les points en retard, ceux à traiter bientôt, le plus ancien retard et la répartition par module.', '« Voir le détail » déplie le Mon travail du secteur : la liste par module, et le nombre de retards par personne.', 'Cliquez sur un point pour l\'ouvrir (action, chantier) ou sur « Ouvrir → » pour aller dans l\'onglet du secteur.', 'Le graphique montre de quel module viennent les retards de chaque secteur. L\'avancement des audits de perf est sur le tableau de bord.', '« Imprimer » sort le tableau et le graphique sur une feuille A4 paysage.']},
   {id:'qos', tab:'qos', titre:'Réunion QOS', quoi:'Le point qualité mensuel avec les techniciens : les principaux défauts CHOKKO et coûts rebut de chaque secteur, et les actions qui y répondent.',
@@ -14096,7 +14222,7 @@ function renderMultiSecteurBanner(){
     '</select></label>'+
   '</div>';
   html += '<div style="font-size:20px; font-weight:700; text-align:center; margin-bottom:14px;">'+esc(metricLabel)+'</div>';
-  html += '<div style="display:grid; grid-template-columns:repeat(auto-fill, minmax(150px,1fr)); gap:10px;">';
+  html += '<div class="ms-grid" style="display:grid; grid-template-columns:repeat(auto-fill, minmax(150px,1fr)); gap:10px;">';
   us.forEach(function(sid){
     var sec = getSecteur(sid);
     if(!sec) return;
@@ -16078,7 +16204,7 @@ function renderUserbox(){
   if(!box) return;
   if(!currentUser){ box.innerHTML=''; return; }
   var role = DATA.roles.find(function(r){ return r.id===currentUser.roleId; });
-  box.innerHTML = '<div style="text-align:right;"><div class="uname">'+esc(currentUser.displayName)+'</div><div class="urole">'+esc(role?role.name:'')+'</div></div><button class="btn small simple-switch'+(simpleMode()?' on':'')+'" data-action="simple-toggle" title="Le mode simple masque les réglages avancés (personnalisation, imports, couleurs…)"><span class="sw"></span>Mode simple : '+(simpleMode()?'<b>activé</b>':'désactivé')+'</button><button class="btn small" data-action="logout">Déconnexion</button>';
+  box.innerHTML = '<div style="text-align:right;"><div class="uname">'+esc(currentUser.displayName)+'</div><div class="urole">'+esc(role?role.name:'')+'</div></div><button class="btn small simple-switch'+(simpleMode()?' on':'')+'" data-action="simple-toggle" title="Le mode simple masque les réglages avancés (personnalisation, imports, couleurs…)"><span class="sw"></span><span class="lbl-long">Mode simple : '+(simpleMode()?'<b>activé</b>':'désactivé')+'</span><span class="lbl-short">Simple</span></button><button class="btn small btn-logout" data-action="logout" title="Déconnexion"><span class="lbl-long">Déconnexion</span><span class="lbl-short">Quitter</span></button>';
 }
 function renderLoginOverlay(error){
   if(typeof refsUi!=='undefined' && refsUi.open){ refsUi.open = false; refsRender(); }
