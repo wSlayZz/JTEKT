@@ -9249,7 +9249,7 @@ function rptScoreForMonth(key){
 function rptInMonth(dateStr, key){ return !!dateStr && dateStr.slice(0,7)===key; }
 
 // Rapport mensuel : uniquement les points en retard (même source que la vue « Priorités » du tableau de bord)
-function buildMonthlyReport(key){
+function buildMonthlyReportSector(key, multi){
   var items = computePriorities().filter(function(i){ return i.level==='danger'; });
   var sec = getSecteur(currentSecteur);
   var secName = sec? sec.nom : currentSecteur;
@@ -9259,8 +9259,8 @@ function buildMonthlyReport(key){
   var nActions = (byMod.actions||[]).length, nMetro = (byMod.metro||[]).length;
   var nForm = (byMod.esd||[]).length + (byMod.srem||[]).length + (byMod.cicl||[]).length;
   var oldest = items.filter(function(i){ return i.date; }).map(function(i){ return prioRetard(i.date); }).sort(function(a,b){ return b-a; })[0] || 0;
-  var h = '<div class="mr-head"><div><div class="mr-sup">Revue qualité mensuelle · Secteur '+esc(secName)+'</div><div class="mr-title">Points en retard</div></div><div class="mr-month">'+esc(rptMonthLabel(key))+'</div></div>';
-  h += '<p class="mr-dim mr-small" style="margin:0 0 6px;">Situation au '+fmtDate(todayStr())+'. Seuls les points en retard (échéance dépassée, validité expirée, saisie manquante) sont repris.</p>';
+  var h = '<div class="mr-head"><div><div class="mr-sup">Revue qualité mensuelle · Secteur '+esc(secName)+'</div><div class="mr-title">'+(multi? 'Secteur '+esc(secName) : 'Points en retard')+'</div></div><div class="mr-month">'+esc(rptMonthLabel(key))+'</div></div>';
+  if(!multi) h += '<p class="mr-dim mr-small" style="margin:0 0 6px;">Situation au '+fmtDate(todayStr())+'. Seuls les points en retard (échéance dépassée, validité expirée, saisie manquante) sont repris.</p>';
   h += '<div class="mr-kpis">'+
     rptKpi('Points en retard', items.length, items.length?'danger':'ok', items.length? 'plus ancien : '+oldest+' j de retard' : 'aucun retard')+
     rptKpi('Actions en retard', nActions, nActions?'danger':'ok', 'réalisation ou vérification d\'efficacité')+
@@ -9283,10 +9283,46 @@ function buildMonthlyReport(key){
         }).join('')+'</tbody></table>';
     });
   }
-  h += '<h3 class="mr-h3">Décisions et actions décidées en revue</h3><div class="mr-notes">'+[1,2,3,4,5].map(function(){ return '<div class="mr-note-line"></div>'; }).join('')+'</div>'+
-    '<div class="mr-sign"><div>Animateur :</div><div>Participants :</div><div>Date :</div></div>';
-  return '<div class="mr-doc"><section class="mr-page mr-flow">'+h+'<div class="mr-foot">Suivi qualité · rapport généré le '+fmtDate(todayStr())+' par '+esc(currentUser? currentUser.displayName : '')+'</div></section></div>';
+  if(!multi) h += mrDecisionsHtml();
+  return {html:h, n:items.length, nActions:nActions, nMetro:nMetro, nForm:nForm, oldest:oldest, nom:secName};
 }
+function mrDecisionsHtml(){
+  return '<h3 class="mr-h3">Décisions et actions décidées en revue</h3><div class="mr-notes">'+[1,2,3,4,5].map(function(){ return '<div class="mr-note-line"></div>'; }).join('')+'</div>'+
+    '<div class="mr-sign"><div>Animateur :</div><div>Participants :</div><div>Date :</div></div>';
+}
+function mrFootHtml(){ return '<div class="mr-foot">Suivi qualité · rapport généré le '+fmtDate(todayStr())+' par '+esc(currentUser? currentUser.displayName : '')+'</div>'; }
+// Tous les secteurs auxquels le compte a accès (un responsable qualité a donc tout le site)
+function mrSecteurs(){
+  var all = ((DATA.secteurs && DATA.secteurs.length) ? DATA.secteurs : SECTEURS_DEFAULT).map(function(x){ return x.id; });
+  var mine = userSecteurs();
+  return all.filter(function(id){ return mine.indexOf(id)>=0; }).concat(mine.filter(function(id){ return all.indexOf(id)<0; }));
+}
+function buildMonthlyReport(key){
+  var secs = mrSecteurs(), saved = currentSecteur;
+  if(!secs.length) secs = [currentSecteur];
+  var multi = secs.length > 1, parts = [];
+  try{
+    secs.forEach(function(id){ currentSecteur = id; parts.push(buildMonthlyReportSector(key, multi)); });
+  } finally { currentSecteur = saved; }
+  if(!multi) return '<div class="mr-doc"><section class="mr-page mr-flow">'+parts[0].html+mrFootHtml()+'</section></div>';
+  var tot = parts.reduce(function(t,p){ return {n:t.n+p.n, a:t.a+p.nActions, m:t.m+p.nMetro, f:t.f+p.nForm, o:Math.max(t.o,p.oldest)}; }, {n:0,a:0,m:0,f:0,o:0});
+  var c = function(v){ return '<td class="n">'+(v? '<b style="color:'+rptLvlColor('danger')+';">'+v+'</b>' : '<span style="color:'+rptLvlColor('ok')+';">0</span>')+'</td>'; };
+  var h = '<div class="mr-head"><div><div class="mr-sup">Revue qualité mensuelle · '+secs.length+' secteurs</div><div class="mr-title">Points en retard</div></div><div class="mr-month">'+esc(rptMonthLabel(key))+'</div></div>';
+  h += '<p class="mr-dim mr-small" style="margin:0 0 6px;">Situation au '+fmtDate(todayStr())+'. Seuls les points en retard (échéance dépassée, validité expirée, saisie manquante) sont repris. Une page de détail suit pour chaque secteur ayant des points en retard.</p>';
+  h += '<div class="mr-kpis">'+
+    rptKpi('Points en retard', tot.n, tot.n?'danger':'ok', tot.n? 'plus ancien : '+tot.o+' j de retard' : 'aucun retard')+
+    rptKpi('Actions en retard', tot.a, tot.a?'danger':'ok', 'tous secteurs')+
+    rptKpi('Métrologie hors validité', tot.m, tot.m?'danger':'ok', 'tous secteurs')+
+    rptKpi('Formations / habilitations', tot.f, tot.f?'danger':'ok', 'tous secteurs')+
+  '</div>';
+  h += '<h3 class="mr-h3">Synthèse par secteur</h3><table class="mr-table"><thead><tr><th>Secteur</th><th class="n">En retard</th><th class="n">Actions</th><th class="n">Métrologie</th><th class="n">Formations</th><th class="n">Plus ancien</th></tr></thead><tbody>'+
+    parts.map(function(p){ return '<tr><td><b>'+esc(p.nom)+'</b></td>'+c(p.n)+c(p.nActions)+c(p.nMetro)+c(p.nForm)+'<td class="n">'+(p.oldest? p.oldest+' j' : '-')+'</td></tr>'; }).join('')+
+    '</tbody></table>';
+  h += mrDecisionsHtml();
+  return '<div class="mr-doc"><section class="mr-page mr-flow">'+h+mrFootHtml()+'</section>'+
+    parts.filter(function(p){ return p.n>0; }).map(function(p){ return '<section class="mr-page mr-flow">'+p.html+mrFootHtml()+'</section>'; }).join('')+'</div>';
+}
+
 function rptHighlights(key, isMCU, lateA, verifLate){
   var out = [], y = Number(key.slice(0,4)), m = Number(key.slice(5,7))-1;
   if(isMCU){
@@ -9310,7 +9346,7 @@ function openMonthlyReportPicker(){
   var def = todayStr().slice(0,7);
   if(Number(todayStr().slice(8,10)) <= 7) def = paretoShiftMonth(def, -1);   // en début de mois, on propose le mois écoulé
   ov.innerHTML = '<div class="ui-dialog ui-dialog-info"><div class="ui-dialog-head"><span class="ui-dialog-icon">📄</span><span class="ui-dialog-title">Rapport mensuel - points en retard</span></div>'+
-    '<div class="ui-dialog-body" style="white-space:normal;">Liste des points en retard du secteur '+esc(currentSecteur)+' (actions, métrologie, planning, CHOKKO, formations, contamination, prison…), situation au jour d\'édition, avec un cadre pour noter les décisions de la revue.'+
+    '<div class="ui-dialog-body" style="white-space:normal;">Liste des points en retard '+(mrSecteurs().length>1? 'de vos '+mrSecteurs().length+' secteurs (une synthèse, puis le détail des secteurs en retard)' : 'du secteur '+esc(currentSecteur))+' : actions, métrologie, planning, CHOKKO, formations, contamination, prison…, situation au jour d\'édition, avec un cadre pour noter les décisions de la revue.'+
     '<label class="field" style="margin-top:12px;">Mois<input type="month" id="mr-month" value="'+def+'"></label></div>'+
     '<div class="ui-dialog-actions"><button type="button" class="btn" data-k="cancel">Annuler</button><button type="button" class="btn primary" data-k="ok">🖨️ Générer le PDF</button></div></div>';
   document.body.appendChild(ov);
@@ -9329,7 +9365,7 @@ function printMonthlyReport(key){
   catch(e){ console.error('rapport mensuel', e); uiAlert('Le rapport n\'a pas pu être généré : '+e.message); return; }
   document.body.appendChild(sheet);
   document.body.classList.add('print-monthly-report');
-  logChange('Rapport', 'Rapport mensuel', 'Secteur '+currentSecteur+' - '+rptMonthLabel(key));
+  logChange('Rapport', 'Rapport mensuel', 'Secteurs '+mrSecteurs().join(', ')+' - '+rptMonthLabel(key));
   var cleanup = function(){ document.body.classList.remove('print-monthly-report'); var s = document.getElementById('monthly-report'); if(s) s.remove(); window.removeEventListener('afterprint', cleanup); };
   window.addEventListener('afterprint', cleanup);
   onPrintDone(cleanup);
@@ -14475,7 +14511,6 @@ function renderPrioritiesDashboard(){
   html += '<div id="dashboard-canvas">'+renderPostits();
   html += '<div class="section dash-actions-noprint prio-toolbar">'+
     '<button class="btn" data-action="add-postit" data-page="dashboard">+ Post-it</button>'+
-    '<button class="btn" data-action="weekly-digest">Résumé hebdomadaire</button>'+
     '<button class="btn" data-action="monthly-report" title="Points en retard, prêt à présenter">🖨️ Rapport mensuel</button>'+
     '<button class="btn" data-action="dashboard-mode" data-mode="detail" title="Score, graphiques et indicateurs détaillés">Vue détaillée →</button>'+
   '</div><div id="digest-box"></div>';
@@ -14862,7 +14897,6 @@ RENDERERS.dashboard = function(){
   html += czPin('seuils','Seuils du score') + czPin('prio','Délais d\'alerte');
   html += '<button class="btn" data-action="add-postit" data-page="dashboard">+ Post-it</button>';
   html += '<button class="btn'+(dashboardCustomizing?' primary':'')+'" data-action="toggle-customize">'+(dashboardCustomizing?'Terminer la personnalisation':'Personnaliser mon tableau de bord')+'</button>';
-  html += '<button class="btn" data-action="weekly-digest">Générer le résumé hebdomadaire</button>';
   html += '<button class="btn" data-action="monthly-report" title="Rapport de revue de direction sur 3-4 pages A4">🖨️ Rapport mensuel</button>';
   html += '</div><div id="digest-box"></div>';
 
