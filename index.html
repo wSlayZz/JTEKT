@@ -2901,7 +2901,7 @@ var savesInFlight = {};   // nombre d'envois en cours par donnée
 var lastSaveStart = {};   // horodatage du dernier envoi lancé
 var lastSaveEnd = {};     // horodatage du dernier envoi terminé
 async function save(k){
-  try{ formDirty = false; setTimeout(savedFlash, 0); }catch(e){}
+  try{ formDirty = false; if(!SAVED_FLASH_SKIP[k]) setTimeout(savedFlash, 0); }catch(e){}
   showSyncIndicator();
   savesInFlight[k] = (savesInFlight[k]||0) + 1;
   lastSaveStart[k] = Date.now();
@@ -13419,7 +13419,18 @@ document.addEventListener('click', async function(e){
     await save('uiSettings'); toast('Lexique et contact enregistrés.'); render();
   }
 });
-document.addEventListener('click', function(e){ var b = e.target.closest && e.target.closest('button'); if(b){ var r = b.getBoundingClientRect(); savedFlashPos = {x:r.right, y:r.top+r.height/2, t:Date.now()}; } }, true);
+// Seulement pour les vraies validations (Enregistrer, Valider, Ajouter…), jamais pour la navigation ni les choix d'affichage
+var SAVED_FLASH_RX = /(save|submit|valid|enregistr|confirm|create|add|ajout|creer|cr\u00e9er|import|cloturer|cl\u00f4turer|declar|d\u00e9clar)/i;
+function isValidateBtn(b){
+  if(b.closest('#sidebar, header.top, .pnav, .seg, .toolbar .left, .tb-more-menu, .subnav, [data-action="nav-sub"], [data-tab]')) return false;
+  var a = b.getAttribute('data-action') || '';
+  if(/(nav|tab|view|vue|filter|filtre|toggle|open|close|cancel|annul|print|imprim|export|month|mois|year|annee|prev|next|fold|expand|collapse|edit|select)/i.test(a) && !/save|submit|valid/i.test(a)) return false;
+  if(b.type==='submit' && b.closest('form')) return true;
+  return SAVED_FLASH_RX.test(a) || SAVED_FLASH_RX.test(b.textContent||'');
+}
+document.addEventListener('click', function(e){ var b = e.target.closest && e.target.closest('button'); if(!b) return; if(!isValidateBtn(b)){ savedFlashPos = null; return; } var r = b.getBoundingClientRect(); savedFlashPos = {x:r.right, y:r.top+r.height/2, t:Date.now()}; }, true);
+document.addEventListener('submit', function(e){ var b = e.submitter || (e.target.querySelector && e.target.querySelector('button[type="submit"]')); if(b){ var r = b.getBoundingClientRect(); savedFlashPos = {x:r.right, y:r.top+r.height/2, t:Date.now()}; } }, true);
+var SAVED_FLASH_SKIP = {scoreHistory:1, actionsSnapshots:1, prisonSnapshots:1, changelog:1, uiSettings:1};
 function savedFlash(){
   if(!savedFlashPos || Date.now()-savedFlashPos.t > 4000) return;
   var p = savedFlashPos; savedFlashPos = null;
