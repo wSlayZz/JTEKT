@@ -535,6 +535,12 @@ tr.releve-recap-sel td:first-child{font-weight:700; box-shadow:inset 4px 0 0 #1F
   #perf-print .pp-bars{width:100%; border-collapse:collapse; font-size:9.5px;}
   #perf-print .pp-bars td{padding:1.5px 3px; border:none !important;}
   #perf-print .pf-legend{margin-top:8px; font-size:8.5px; color:#555;}
+  #perf-print .pp-bars td{padding:0.5px 3px !important; line-height:1.25; font-size:9px;}
+  #perf-print .pp-bars .pp-l{width:46%; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:0;}
+  #perf-print .pp-bars .pp-b{width:36%;} #perf-print .pp-bars .pp-b i{height:7px !important;}
+  #perf-print .pp-bars .pp-n, #perf-print .pp-bars .pp-c{white-space:nowrap; width:9%;}
+  #perf-print .pf-pareto{break-inside:auto; padding:6px 8px; margin-top:8px;}
+  #perf-print .pf-pgrid{gap:10px;}
   body.print-def-report #def-print{display:block !important; font-family:Arial, Helvetica, sans-serif; color:#111;}
   #def-print .dp-head{display:flex; align-items:center; justify-content:space-between; padding-bottom:8px; margin-bottom:12px; border-bottom:2px solid #1F3864;}
   #def-print .dp-head img{height:36px; width:auto;}
@@ -1791,6 +1797,54 @@ canvas{max-width:100%;}
   header.top h1{font-size:17px !important;}
   #mobile-menu-btn{margin-right:6px; padding:7px 9px;}
 }
+
+/* Suivi des audits de perf : mêmes règles hors impression, pour mesurer la feuille et la faire tenir sur une page */
+#perf-print.pf-measure{display:block !important; position:absolute !important; left:-10000px; top:0; width:733px; font-family:Arial, Helvetica, sans-serif; color:#111; font-size:10px; line-height:1.5;}
+#perf-print.pf-measure .pf-head{display:flex; align-items:center; justify-content:space-between; padding-bottom:6px; margin-bottom:10px; border-bottom:2px solid #1F3864;}
+#perf-print.pf-measure .pf-head img{height:30px; width:auto;}
+#perf-print.pf-measure .pf-head div{text-align:right; font-size:14px;} #perf-print.pf-measure .pf-head div span{display:block; font-size:10px; color:#555;}
+#perf-print.pf-measure .pf-kpis{display:grid; grid-template-columns:repeat(5,1fr); gap:8px; margin-bottom:10px;}
+#perf-print.pf-measure .pf-kpis div{border:1px solid #bbb; border-radius:6px; padding:5px 10px; display:flex; flex-direction:column;}
+#perf-print.pf-measure .pf-kpis span{font-size:22px; font-weight:700;} #perf-print.pf-measure .pf-kpis i{font-style:normal; font-size:9.5px; color:#555;}
+#perf-print.pf-measure .pf-missing{border:1.5px solid #B23B2E; background:#FDF3F1; border-radius:6px; padding:7px 9px; margin-bottom:12px;}
+#perf-print.pf-measure .pf-mh{font-size:12px; font-weight:700; color:#B23B2E; margin-bottom:5px;}
+#perf-print.pf-measure .pf-chip{display:inline-block; border-radius:4px; padding:2px 7px; margin:0 4px 4px 0; font-size:10px;}
+#perf-print.pf-measure .pf-chip i{font-style:normal; color:#555;}
+#perf-print.pf-measure .pf-chip-late{background:#F8D6D2; color:#7A1F17;} #perf-print.pf-measure .pf-chip-todo{background:#FCEBCF; color:#6B4A00;}
+#perf-print.pf-measure .pf-alldone{border:1.5px solid #2E7D4F; background:#E8F5EC; color:#2E7D4F; font-weight:700; border-radius:6px; padding:8px 10px; margin-bottom:12px; font-size:12px;}
+#perf-print.pf-measure .pf-grid{display:grid; grid-template-columns:repeat(3,1fr); gap:8px; align-items:start;}
+#perf-print.pf-measure .pf-block{border:1px solid #bbb; border-radius:6px; overflow:hidden; break-inside:avoid;}
+#perf-print.pf-measure .pf-bh{display:flex; justify-content:space-between; align-items:baseline; background:#EEF1F6; padding:4px 8px; font-size:11.5px;}
+#perf-print.pf-measure .pf-bh span{font-size:10px; font-weight:700;}
+#perf-print.pf-measure .pf-row{display:flex; flex-wrap:wrap; align-items:baseline; gap:5px; padding:3px 8px; border-top:1px solid #e3e3e3; font-size:10px;}
+#perf-print.pf-measure .pf-row .pf-res{margin-left:auto; font-weight:700;}
+#perf-print.pf-measure .pf-row .pf-info{width:100%; padding-left:15px; font-size:8.5px; color:#555;}
+#perf-print.pf-measure .pf-ic{width:10px; font-weight:700;}
+#perf-print.pf-measure .pf-row-ok .pf-ic{color:#2E7D4F;} #perf-print.pf-measure .pf-row-late{background:#FBE3E0;} #perf-print.pf-measure .pf-row-late .pf-ic, #perf-print.pf-measure .pf-row-late .pf-res{color:#B23B2E;}
+#perf-print.pf-measure .pf-row-todo .pf-ic, #perf-print.pf-measure .pf-row-todo .pf-res{color:#8A6100;}
+#perf-print.pf-measure .pf-ok{color:#2E7D4F;} #perf-print.pf-measure .pf-warn{color:#B8730A;} #perf-print.pf-measure .pf-danger{color:#B23B2E;}
+#perf-print.pf-measure .pf-bar-wrap{display:flex; align-items:center; gap:8px; padding:4px 8px 6px; background:#EEF1F6;}
+#perf-print.pf-measure .pf-bar-wrap span{font-size:9px; color:#555; white-space:nowrap;}
+#perf-print.pf-measure .pf-bar{flex:1; height:7px; background:#DDE2EA; border-radius:4px; overflow:hidden;}
+#perf-print.pf-measure .pf-bar i{display:block; height:100%; border-radius:4px;}
+#perf-print.pf-measure .pf-bar-big{height:10px;}
+#perf-print.pf-measure .pf-global{display:flex; align-items:center; gap:10px; margin:0 0 12px;}
+#perf-print.pf-measure .pf-global span{font-size:10.5px; font-weight:700; white-space:nowrap;}
+#perf-print.pf-measure .pf-bg-ok{background:#2E7D4F;} #perf-print.pf-measure .pf-bg-warn{background:#B8730A;} #perf-print.pf-measure .pf-bg-danger{background:#B23B2E;}
+#perf-print.pf-measure .pf-row-stop .pf-ic, #perf-print.pf-measure .pf-row-stop .pf-res{color:#6E6A60;} #perf-print.pf-measure .pf-row-stop{background:#F2F2F0;}
+#perf-print.pf-measure .pf-pareto{margin-top:12px; break-inside:avoid; border:1px solid #bbb; border-radius:6px; padding:8px 10px;}
+#perf-print.pf-measure .pf-ph{font-size:12px; font-weight:700; color:#1F3864; margin-bottom:6px;}
+#perf-print.pf-measure .pf-pgrid{display:grid; grid-template-columns:1fr 1fr; gap:14px;}
+#perf-print.pf-measure .pf-pt{font-size:10.5px; font-weight:700; margin-bottom:3px;}
+#perf-print.pf-measure .pp-bars{width:100%; border-collapse:collapse; font-size:9.5px;}
+#perf-print.pf-measure .pp-bars td{padding:1.5px 3px; border:none !important;}
+#perf-print.pf-measure .pf-legend{margin-top:8px; font-size:8.5px; color:#555;}
+#perf-print.pf-measure .pp-bars td{padding:0.5px 3px !important; line-height:1.25; font-size:9px;}
+#perf-print.pf-measure .pp-bars .pp-l{width:46%; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:0;}
+#perf-print.pf-measure .pp-bars .pp-b{width:36%;} #perf-print.pf-measure .pp-bars .pp-b i{height:7px !important;}
+#perf-print.pf-measure .pp-bars .pp-n, #perf-print.pf-measure .pp-bars .pp-c{white-space:nowrap; width:9%;}
+#perf-print.pf-measure .pf-pareto{break-inside:auto; padding:6px 8px; margin-top:8px;}
+#perf-print.pf-measure .pf-pgrid{gap:10px;}
 </style>
 </head>
 <body>
@@ -14198,8 +14252,14 @@ async function printPerfProgress(yArg, mArg){
   var old = document.getElementById('perf-print'); if(old) old.remove();
   var sheet = document.createElement('div'); sheet.id = 'perf-print'; sheet.innerHTML = h;
   document.body.appendChild(sheet);
-  document.body.classList.add('print-perf-progress');
   await waitImages(sheet);
+  // Tout sur une page A4 : on mesure la feuille (largeur utile 194 mm ≈ 733 px, hauteur 281 mm ≈ 1062 px) et on la réduit si besoin
+  sheet.classList.add('pf-measure');
+  var hPx = sheet.scrollHeight;
+  sheet.classList.remove('pf-measure');
+  var zoom = hPx > 990 ? Math.floor(990/hPx*100)/100 : 1;   // marge de sécurité : l'impression est un peu plus haute que la mesure à l'écran
+  if(zoom<1) sheet.style.zoom = zoom;
+  document.body.classList.add('print-perf-progress');
   var fin = false;
   var cleanup = function(){ if(fin) return; fin = true; window.removeEventListener('afterprint', cleanup); document.body.classList.remove('print-perf-progress'); var sh = document.getElementById('perf-print'); if(sh) sh.remove(); };
   window.addEventListener('afterprint', cleanup);
