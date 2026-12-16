@@ -10740,7 +10740,7 @@ function chokkoSaisieView(){
   html += '<tr class="chk-total-row chk-prod-row"><td class="chk-label-bold chk-sticky">TOTAL PROD</td>'+
     days.map(function(d){
       return '<td><input type="number" min="0" class="chk-cell chokko-prodtotal-cell" id="chokko-total-prod-'+d.date+'" data-ligne="'+ligne+'" data-date="'+d.date+'" value="'+(d.totals.totalProd||'')+'" style="font-weight:700; color:#548235; '+(chokkoTotalsLocked?'background:var(--neutral-bg); cursor:not-allowed;':'')+'" '+(chokkoTotalsLocked?'readonly title="Verrouillé - cliquez sur 🔓 dans la barre d\'outils pour modifier"':'')+'></td>';
-    }).join('')+'<td></td></tr>';
+    }).join('')+'<td id="chokko-month-prod" class="chk-month-total" style="font-weight:700; color:#548235;">'+chokkoMonthSum(days,'totalProd')+'</td></tr>';
   // TOTAL NC : calcule automatiquement (lecture seule)
   html += '<tr class="chk-total-row chk-nc-row"><td class="chk-label-bold chk-sticky">TOTAL NC</td>'+
     days.map(function(d){
@@ -10748,7 +10748,7 @@ function chokkoSaisieView(){
       var tncStyle = tncHl? 'background:'+tncHl+'; color:'+contrastTextColor(tncHl)+';' : '';
       var tncClass = chokkoPaintMode? ' chokko-paintable' : '';
       return '<td id="chokko-total-nc-'+d.date+'" class="chk-tnc'+tncClass+'" style="'+tncStyle+'" data-ligne="'+ligne+'" data-date="'+d.date+'" data-totalnc="1">'+(d.totals.totalNC||'-')+'</td>';
-    }).join('')+'<td></td></tr>';
+    }).join('')+'<td id="chokko-month-nc" class="chk-tnc chk-month-total" style="font-weight:700;">'+chokkoMonthSum(days,'totalNC')+'</td></tr>';
   // CHOKKO DU JOUR : calcule automatiquement
   html += '<tr class="chk-chokko-row"><td class="chk-label-bold chk-sticky">CHOKKO DU JOUR</td>'+
     days.map(function(d){
@@ -11334,8 +11334,12 @@ function chokkoRefreshCost(ligne){
 function chokkoTeamMonthTotal(ligne, days, team){
   return days.reduce(function(s,d){ var e=chokkoEntry(ligne,d.date); return s+(e && e.prod? Number(e.prod[team]||0) : 0); },0);
 }
+// Total du mois (TOTAL PROD / TOTAL NC) : somme des totaux journaliers
+function chokkoMonthSum(days, k){ return days.reduce(function(t,d){ return t+(Number(d.totals && d.totals[k])||0); }, 0); }
 function refreshChokkoTotals(ligne, excludeElId){
   var days = chokkoMonthDays(ligne, chokkoYear, chokkoMonth);
+  var mp = document.getElementById('chokko-month-prod'); if(mp) mp.textContent = chokkoMonthSum(days,'totalProd');
+  var mn = document.getElementById('chokko-month-nc'); if(mn) mn.textContent = chokkoMonthSum(days,'totalNC');
   CHOKKO_TEAMS.forEach(function(t){ var el = document.getElementById('chokko-team-total-'+t[0]); if(el) el.textContent = chokkoTeamMonthTotal(ligne, days, t[0]); });
   days.forEach(function(d){
     var prodElId = 'chokko-total-prod-'+d.date;
