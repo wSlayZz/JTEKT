@@ -954,14 +954,9 @@ div.entryform.cols3{display:grid; grid-template-columns:repeat(3,1fr); gap:12px;
   .print-keep{break-inside:avoid; page-break-inside:avoid;}
   .print-keep h2{font-size:13px !important;}
   #qos-print .qos-kpis{grid-template-columns:repeat(5,1fr) !important;}
-  /* Impression compacte : rien ne force une nouvelle page, seuls les petits blocs restent entiers */
-  #qos-print .qp-page{page-break-after:auto !important; break-after:auto !important;}
   #qos-print .qos-zone-break{break-before:auto !important; page-break-before:auto !important;}
   #qos-print .card{break-inside:auto !important;}
   #qos-print tr{break-inside:avoid;} #qos-print thead{display:table-header-group;}
-  #qos-print .qp-sec{margin-top:10px;}
-  #qos-print .qp-sec-h{font-size:12px; font-weight:700; color:#fff; background:#17368A; padding:3px 8px; border-radius:4px; margin-bottom:5px; break-after:avoid; page-break-after:avoid; -webkit-print-color-adjust:exact; print-color-adjust:exact;}
-  #qos-print .qp-sec-h + .qos-lcard, #qos-print .qos-lcard-name{break-after:avoid; page-break-after:avoid;}
   #qos-print .qos-line{padding:5px 8px !important; margin-bottom:5px !important;}
   #qos-print .qos-line-kpis{gap:14px;} #qos-print .qos-line-kpis i{font-size:8px;} #qos-print .qos-line-kpis b{font-size:12px !important;}
   #qos-print .qos-mini td, #qos-print .qos-mini th{padding:2px 4px !important; font-size:8.5px !important;}
@@ -13096,21 +13091,42 @@ document.addEventListener('change', function(e){
   if(t.id==='qos-y'){ var v = Number(t.value); if(v>2000 && v<2100){ qosY = v; render(); } }
 });
 // ---------- Support imprimable : vue d'ensemble puis une page par secteur ----------
+// Mesure chaque page avec les styles d'impression (A4 paysage, marges 8 mm : 1062 x 733 px) et la réduit pour tenir sur une feuille
+function qosFitPages(sheet){
+  var css = [];
+  Array.prototype.forEach.call(document.styleSheets, function(ss){
+    var rules; try{ rules = ss.cssRules; }catch(e){ return; }
+    Array.prototype.forEach.call(rules||[], function(r){
+      if(r.media && Array.prototype.indexOf.call(r.media, 'print')>=0){
+        Array.prototype.forEach.call(r.cssRules, function(x){ if(x.selectorText && x.selectorText.indexOf('#qos-print')>=0 && x.selectorText.indexOf(':not(')<0) css.push(x.cssText); });
+      }
+    });
+  });
+  var st = document.createElement('style'); st.textContent = css.join('\n'); document.head.appendChild(st);
+  sheet.style.cssText = 'display:block; position:absolute; left:-20000px; top:0; width:1062px; font-family:Arial, Helvetica, sans-serif; font-size:10px;';
+  var H = 715;   // marge de sécurité
+  sheet.querySelectorAll('.qp-page').forEach(function(pg){
+    var h = pg.scrollHeight;
+    if(h > H){ var z = Math.max(0.55, Math.floor(H/h*100)/100); pg.style.zoom = z; }
+  });
+  sheet.style.cssText = ''; st.remove();
+}
 async function printQos(){
   qosInitPeriod();
   var secs = qosSecteurs(), y = qosY, m = qosM;
   var logoEl = document.querySelector('.sidebar-logo-full');
   var head = function(sub){ return '<div class="qp-head">'+(logoEl && logoEl.src ? '<img src="'+logoEl.src+'" alt="Acurion">' : '<span></span>')+'<div><b>Réunion QOS · '+esc(qosMonthName(m))+' '+y+'</b><span>'+esc(sub)+' · édité le '+fmtDate(todayStr())+'</span></div></div>'; };
   var editSave = qosEditId; qosEditId = null;
-  var pages = '<section class="qp-page">'+head('Vue d\'ensemble et '+secs.length+' secteur'+(secs.length>1?'s':''))+qosOverviewHtml(secs, y, m)+'</section>';
-  // Les secteurs s'enchaînent à la suite (pas de saut de page forcé) pour imprimer le moins de pages possible
-  secs.forEach(function(s){ pages += '<section class="qp-sec"><div class="qp-sec-h">Secteur '+esc(s.nom)+'</div>'+qosSectorHtml(s, y, m)+'</section>'; });
+  var pages = '<section class="qp-page">'+head('Vue d\'ensemble')+qosOverviewHtml(secs, y, m)+'</section>';
+  // Une page par secteur ; chaque page est réduite si besoin pour tenir sur une seule feuille (voir qosFitPages)
+  secs.forEach(function(s){ pages += '<section class="qp-page">'+head('Secteur '+s.nom)+qosSectorHtml(s, y, m)+'</section>'; });
   qosEditId = editSave;
   var old = document.getElementById('qos-print'); if(old) old.remove();
   var sheet = document.createElement('div'); sheet.id = 'qos-print'; sheet.innerHTML = pages;
   document.body.appendChild(sheet);
-  document.body.classList.add('print-qos');
   await waitImages(sheet);
+  qosFitPages(sheet);
+  document.body.classList.add('print-qos');
   var fin = false;
   var cleanup = function(){ if(fin) return; fin = true; window.removeEventListener('afterprint', cleanup); document.body.classList.remove('print-qos'); var sh = document.getElementById('qos-print'); if(sh) sh.remove(); };
   window.addEventListener('afterprint', cleanup);
