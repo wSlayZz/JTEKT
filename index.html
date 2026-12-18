@@ -954,6 +954,14 @@ div.entryform.cols3{display:grid; grid-template-columns:repeat(3,1fr); gap:12px;
   .print-keep{break-inside:avoid; page-break-inside:avoid;}
   .print-keep h2{font-size:13px !important;}
   #qos-print .qos-kpis{grid-template-columns:repeat(5,1fr) !important;}
+  /* Impression compacte : rien ne force une nouvelle page, seuls les petits blocs restent entiers */
+  #qos-print .qp-page{page-break-after:auto !important; break-after:auto !important;}
+  #qos-print .qos-zone-break{break-before:auto !important; page-break-before:auto !important;}
+  #qos-print .card{break-inside:auto !important;}
+  #qos-print tr{break-inside:avoid;} #qos-print thead{display:table-header-group;}
+  #qos-print .qp-sec{margin-top:10px;}
+  #qos-print .qp-sec-h{font-size:12px; font-weight:700; color:#fff; background:#17368A; padding:3px 8px; border-radius:4px; margin-bottom:5px; break-after:avoid; page-break-after:avoid; -webkit-print-color-adjust:exact; print-color-adjust:exact;}
+  #qos-print .qp-sec-h + .qos-lcard, #qos-print .qos-lcard-name{break-after:avoid; page-break-after:avoid;}
   #qos-print .qos-line{padding:5px 8px !important; margin-bottom:5px !important;}
   #qos-print .qos-line-kpis{gap:14px;} #qos-print .qos-line-kpis i{font-size:8px;} #qos-print .qos-line-kpis b{font-size:12px !important;}
   #qos-print .qos-mini td, #qos-print .qos-mini th{padding:2px 4px !important; font-size:8.5px !important;}
@@ -1847,6 +1855,11 @@ canvas{max-width:100%;}
 #perf-print.pf-measure .pp-bars .pp-n, #perf-print.pf-measure .pp-bars .pp-c{white-space:nowrap; width:9%;}
 #perf-print.pf-measure .pf-pareto{break-inside:auto; padding:6px 8px; margin-top:8px;}
 #perf-print.pf-measure .pf-pgrid{gap:10px;}
+.wz-single{max-width:860px;}
+.wz-adv{margin-top:18px; border-top:1px solid var(--border); padding-top:10px;}
+.wz-adv summary{cursor:pointer; font-size:13px; color:var(--text-dim); font-weight:600;}
+.wz-adv-body{display:flex; flex-wrap:wrap; gap:8px; margin-top:8px; align-items:center;}
+.wz-adv-body p{flex-basis:100%;}
 </style>
 </head>
 <body>
@@ -12568,7 +12581,7 @@ function wzStepHead(title, intro){ return '<h2 class="wz-title">'+esc(title)+'</
 function wzBlock(title, body, aside){ return '<div class="wz-block"><div class="wz-block-h"><b>'+esc(title)+'</b>'+(aside||'')+'</div>'+body+'</div>'; }
 function wzSecteurHtml(){
   var d = wzDraft;
-  var h = wzStepHead('Secteur et onglets', 'Le nom du secteur, ses lignes de production et les onglets dont il a besoin. Les étapes suivantes s\'adaptent aux onglets cochés.');
+  var h = wzStepHead('Lignes et onglets du secteur', 'Ajoutez ou retirez des lignes de production, et cochez les onglets dont le secteur a besoin. Pensez à enregistrer.');
   h += wzBlock('Nom affiché', '<label class="field" style="max-width:320px;">Nom du secteur ('+esc(currentSecteur)+')'+wzInput('nom')+'</label>');
   h += wzBlock('Lignes de production', '<div class="wz-list">'+d.lignes.map(function(l, i){
       return '<div class="wz-row">'+wzInput('lignes.'+i, ' style="max-width:200px;" placeholder="Ex. : PV01"')+
@@ -12750,29 +12763,26 @@ function wzRecapHtml(){
   return h;
 }
 RENDERERS.assistant = function(){
+  // Page unique : les lignes du secteur et les onglets affichés. Le reste se règle dans chaque onglet (⚙ Réglages).
   var us = userSecteurs();
   if(!us.length) return emptyState('Aucun secteur rattaché à votre compte.');
-  var steps = wzSteps();
-  if(!steps.some(function(s){ return s.id===wzStep; })) wzStep = 'secteur';
+  if(['secteur','tableau','communs'].indexOf(wzStep)<0 || (wzStep==='communs' && !isAdminUser())) wzStep = 'secteur';
   wzEnsureDraft();
   var allSecs = (DATA.secteurs && DATA.secteurs.length) ? DATA.secteurs : SECTEURS_DEFAULT;
-  var pos = steps.map(function(s){ return s.id; }).indexOf(wzStep);
-  var h = '<div class="wz">';
+  var h = '<div class="wz wz-single">';
   h += '<div class="wz-top"><div></div>'+
-    (us.length>1? '<label class="field" style="min-width:180px;">Secteur<select id="wz-secteur">'+us.map(function(id){ var sc = allSecs.find(function(x){ return x.id===id; }) || {nom:id}; return '<option value="'+esc(id)+'"'+(id===currentSecteur?' selected':'')+'>'+esc(sc.nom||id)+(sc.setupDone?'':' (à configurer)')+'</option>'; }).join('')+'</select></label>' : '<b>'+esc(wzSecteurObj().nom||currentSecteur)+'</b>')+'</div>';
-  h += '<div class="wz-body"><nav class="wz-steps">'+steps.map(function(s, i){
-    var iss = (s.id==='recap'||s.id==='communs') ? [] : wzIssues(s.id);
-    return '<button data-action="wz-goto" data-step="'+s.id+'" class="'+(s.id===wzStep?'active':'')+'"><span class="wz-num-pill '+(s.id===wzStep?'cur':iss.length?'warn':'')+'">'+(i+1)+'</span><span class="wz-step-l">'+esc(s.label)+'</span>'+(iss.length? '<span class="wz-dot" title="'+iss.length+' point(s) à compléter"></span>' : '')+'</button>';
-  }).join('')+'</nav>';
-  var fn = {secteur:wzSecteurHtml, chokko:wzChokkoHtml, proprete:wzPropreteHtml, prison:wzPrisonHtml, formations:wzFormationsHtml, perf:wzPerfHtml, actplan:wzActplanHtml, tableau:wzTableauHtml, communs:wzCommunsHtml, recap:wzRecapHtml}[wzStep];
-  h += '<div class="wz-main"><div class="tiny wz-pos">Étape '+(pos+1)+' sur '+steps.length+'</div>'+fn();
-  if(wzStep!=='recap'){
-    var editable = ['secteur','chokko','prison','formations','perf','actplan','tableau'].indexOf(wzStep)>=0;
-    h += '<div class="wz-nav">'+(pos>0? '<button class="btn" data-action="wz-prev">← Précédent</button>' : '<span></span>')+
-      '<span class="wz-nav-r">'+(editable? '<span class="wz-dirty tiny" id="wz-dirty"'+(wzDirty?'':' hidden')+'>Modifications non enregistrées</span><button class="btn" data-action="wz-cancel" id="wz-cancel-btn"'+(wzDirty?'':' disabled')+'>Annuler</button><button class="btn" data-action="wz-save">Enregistrer</button>' : '')+
-      '<button class="btn primary" data-action="wz-next">'+(editable? 'Enregistrer et continuer →' : 'Suivant →')+'</button></span></div>';
+    (us.length>1? '<label class="field" style="min-width:180px;">Secteur<select id="wz-secteur">'+us.map(function(id){ var sc = allSecs.find(function(x){ return x.id===id; }) || {nom:id}; return '<option value="'+esc(id)+'"'+(id===currentSecteur?' selected':'')+'>'+esc(sc.nom||id)+'</option>'; }).join('')+'</select></label>' : '<b>'+esc(wzSecteurObj().nom||currentSecteur)+'</b>')+'</div>';
+  var editable = wzStep!=='communs';
+  if(wzStep!=='secteur') h += '<button class="btn small" data-action="wz-goto" data-step="secteur" style="margin-bottom:10px;">← Retour aux lignes et onglets</button>';
+  h += '<div class="wz-main">'+({secteur:wzSecteurHtml, tableau:wzTableauHtml, communs:wzCommunsHtml}[wzStep])();
+  if(editable) h += '<div class="wz-nav"><span></span><span class="wz-nav-r"><span class="wz-dirty tiny" id="wz-dirty"'+(wzDirty?'':' hidden')+'>Modifications non enregistrées</span><button class="btn" data-action="wz-cancel" id="wz-cancel-btn"'+(wzDirty?'':' disabled')+'>Annuler</button><button class="btn primary" data-action="wz-save">Enregistrer</button></span></div>';
+  if(wzStep==='secteur'){
+    h += '<details class="wz-adv"><summary>Réglages avancés</summary><div class="wz-adv-body">'+
+      '<button class="btn small" data-action="wz-goto" data-step="tableau">Cartes et alertes du tableau de bord</button>'+
+      (isAdminUser()? '<button class="btn small" data-action="wz-goto" data-step="communs">Réglages communs à tous les secteurs</button>' : '')+
+      '<p class="tiny" style="margin:6px 0 0;">Les réglages propres à un onglet (postes CHOKKO, grilles, références…) se font dans l\'onglet lui-même, bouton « ⚙ Réglages ».</p></div></details>';
   }
-  h += '</div></div></div>';
+  h += '</div></div>';
   return h;
 };
 function wzMarkDirty(){
@@ -12810,7 +12820,16 @@ async function wzHandleClick(e){
   var steps = wzSteps().map(function(s){ return s.id; }), pos = steps.indexOf(wzStep);
   if(a==='wz-next'){ if(pos<steps.length-1) await wzGo(steps[pos+1]); return true; }
   if(a==='wz-prev'){ if(pos>0) await wzGo(steps[pos-1]); return true; }
-  if(a==='wz-save'){ if(!wzDirty){ toast('Rien à enregistrer.'); return true; } if(await wzCommit()){ renderNav(); render(); } return true; }
+  if(a==='wz-save'){
+    if(!wzDirty){ toast('Rien à enregistrer.'); return true; }
+    if(await wzCommit()){
+      await ensureSecteursData();
+      var sec0 = DATA.secteurs.find(function(x){ return x.id===currentSecteur; });
+      if(sec0 && !sec0.setupDone){ sec0.setupDone = todayStr(); await save('secteurs'); }
+      renderNav(); render();
+    }
+    return true;
+  }
   if(a==='wz-cancel'){ wzDraft = null; wzDirty = false; render(); return true; }
   if(a==='wz-add'){ var arr = wzGet(b.dataset.path); if(Array.isArray(arr)){ arr.push(JSON.parse(b.dataset.tpl)); wzDirty = true; render(); var ins = document.querySelectorAll('[data-wz^="'+b.dataset.path+'.'+(arr.length-1)+'"]'); if(ins.length) ins[0].focus(); } return true; }
   if(a==='wz-del'){ var arr2 = wzGet(b.dataset.path), i = Number(b.dataset.i); if(Array.isArray(arr2)){ arr2.splice(i,1); if(b.dataset.path==='bom' && wzBomOpen!==null){ wzBomOpen = wzBomOpen===i ? null : (wzBomOpen>i ? wzBomOpen-1 : wzBomOpen); } wzDirty = true; render(); } return true; }
@@ -13083,8 +13102,9 @@ async function printQos(){
   var logoEl = document.querySelector('.sidebar-logo-full');
   var head = function(sub){ return '<div class="qp-head">'+(logoEl && logoEl.src ? '<img src="'+logoEl.src+'" alt="Acurion">' : '<span></span>')+'<div><b>Réunion QOS · '+esc(qosMonthName(m))+' '+y+'</b><span>'+esc(sub)+' · édité le '+fmtDate(todayStr())+'</span></div></div>'; };
   var editSave = qosEditId; qosEditId = null;
-  var pages = '<section class="qp-page">'+head('Vue d\'ensemble')+qosOverviewHtml(secs, y, m)+'</section>';
-  secs.forEach(function(s){ pages += '<section class="qp-page">'+head('Secteur '+s.nom)+qosSectorHtml(s, y, m)+'</section>'; });
+  var pages = '<section class="qp-page">'+head('Vue d\'ensemble et '+secs.length+' secteur'+(secs.length>1?'s':''))+qosOverviewHtml(secs, y, m)+'</section>';
+  // Les secteurs s'enchaînent à la suite (pas de saut de page forcé) pour imprimer le moins de pages possible
+  secs.forEach(function(s){ pages += '<section class="qp-sec"><div class="qp-sec-h">Secteur '+esc(s.nom)+'</div>'+qosSectorHtml(s, y, m)+'</section>'; });
   qosEditId = editSave;
   var old = document.getElementById('qos-print'); if(old) old.remove();
   var sheet = document.createElement('div'); sheet.id = 'qos-print'; sheet.innerHTML = pages;
@@ -13711,8 +13731,8 @@ var HELP = [
   {id:'bibliotheque', tab:'bibliotheque', titre:'Bibliothèque', quoi:'Les liens vers les documents utiles du secteur (procédures, modes opératoires…).', etapes:['Ajoutez un lien avec son titre ; il s\'ouvre d\'un clic.']},
   {id:'archives', tab:'archives', titre:'Archives', quoi:'Les exports datés, le rapport mensuel et l\'historique des modifications.',
     etapes:['Exportez un module en CSV pour la traçabilité.', 'Retrouvez qui a modifié quoi dans l\'historique.']},
-  {id:'assistant', tab:'assistant', titre:'Configurer le secteur', quoi:'Tout ce qui se règle pour un secteur, étape par étape, sans toucher au code.',
-    etapes:['Choisissez le secteur (si vous en avez plusieurs).', 'Parcourez les étapes : rien n\'est enregistré avant « Enregistrer » ou « Enregistrer et continuer ».', 'Les pastilles orange signalent ce qui reste à compléter.', 'Terminez par « Valider la configuration » dans le récapitulatif.']},
+  {id:'assistant', tab:'assistant', titre:'Configurer le secteur', quoi:'Les lignes de production du secteur et les onglets affichés, sur une seule page.',
+    etapes:['Choisissez le secteur (si vous en avez plusieurs).', 'Ajoutez ou retirez des lignes, cochez les onglets utiles.', 'Cliquez sur « Enregistrer ». Les réglages d\'un onglet se font dans l\'onglet lui-même (⚙ Réglages).']},
   {id:'parametres', tab:'parametres', titre:'Paramètres', quoi:'Réservé à l\'administrateur : comptes et profils, secteurs, sauvegardes et apparence.', etapes:['Comptes : créer un compte, choisir son profil et ses secteurs.', 'Sauvegardes : télécharger ou restaurer une sauvegarde.']}
 ];
 
