@@ -13091,7 +13091,7 @@ document.addEventListener('change', function(e){
   if(t.id==='qos-y'){ var v = Number(t.value); if(v>2000 && v<2100){ qosY = v; render(); } }
 });
 // ---------- Support imprimable : vue d'ensemble puis une page par secteur ----------
-// Mesure chaque page avec les styles d'impression (A4 paysage, marges 8 mm : 1062 x 733 px) et la réduit pour tenir sur une feuille
+// Mesure chaque page avec les styles d'impression (A3 paysage, marges 8 mm : 1527 x 1062 px) et la réduit pour tenir sur une feuille
 function qosFitPages(sheet){
   var css = [];
   Array.prototype.forEach.call(document.styleSheets, function(ss){
@@ -13103,8 +13103,8 @@ function qosFitPages(sheet){
     });
   });
   var st = document.createElement('style'); st.textContent = css.join('\n'); document.head.appendChild(st);
-  sheet.style.cssText = 'display:block; position:absolute; left:-20000px; top:0; width:1062px; font-family:Arial, Helvetica, sans-serif; font-size:10px;';
-  var H = 715;   // marge de sécurité
+  sheet.style.cssText = 'display:block; position:absolute; left:-20000px; top:0; width:1527px; font-family:Arial, Helvetica, sans-serif; font-size:10px;';
+  var H = 1035;   // marge de sécurité
   sheet.querySelectorAll('.qp-page').forEach(function(pg){
     var h = pg.scrollHeight;
     if(h > H){ var z = Math.max(0.55, Math.floor(H/h*100)/100); pg.style.zoom = z; }
@@ -13132,7 +13132,7 @@ async function printQos(){
   window.addEventListener('afterprint', cleanup);
   onPrintDone(cleanup);
   logChange('Réunion QOS', 'Impression du support', qosMonthName(m)+' '+y);
-  setTimeout(function(){ printWithPageSize('A4 landscape'); }, 60);
+  setTimeout(function(){ printWithPageSize('A3 landscape'); }, 60);
 }
 
 // ==================== MON TRAVAIL ====================
