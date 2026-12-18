@@ -9882,7 +9882,8 @@ function rebutsView(){
           '<td class="param-row-actions"><button class="btn small" data-action="rebut-code-move" data-i="'+i+'" data-d="-1"'+(i===0?' disabled':'')+'>↑</button><button class="btn small" data-action="rebut-code-move" data-i="'+i+'" data-d="1"'+(i===codes.length-1?' disabled':'')+'>↓</button><button class="btn small danger-outline" data-action="rebut-code-del" data-i="'+i+'">✕</button></td></tr>';
       }).join('')+'</tbody></table></div>'+
       '<div class="param-addkey"><input type="text" id="rebut-new-code" placeholder="Code (ex. 4970)" style="width:110px;"><input type="text" id="rebut-new-label" placeholder="Libellé du défaut" style="width:260px;"><button class="btn small primary" data-action="rebut-code-add">+ Ajouter</button></div>'+
-      '<button class="btn small" data-action="rebut-code-reset" style="margin-top:8px;">Revenir à la liste d\'origine</button></div>';
+      '<div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:8px;"><button class="btn small" data-action="rebut-code-from-chokko" title="Remplace la liste par les postes du suivi CHOKKO de cette ligne (code et libellé)">Copier les postes du suivi CHOKKO ('+chokkoPosteConfigFor(l).length+')</button>'+
+      '<button class="btn small" data-action="rebut-code-reset">Revenir à la liste d\'origine</button></div></div>';
   }
   // Tableau de saisie : codes × mois
   h += '<div class="table-wrap"><table class="rebut-cost"><thead><tr><th class="rebut-c-code">Code</th><th class="rebut-c-lab">Défaut</th>'+
@@ -12619,7 +12620,8 @@ function wzChokkoHtml(){
       '<div class="wz-list">'+codes.map(function(c, i){
         return '<div class="wz-row">'+wzInput(base+'.'+i+'.0', ' style="width:90px;" placeholder="Code"')+wzInput(base+'.'+i+'.1', ' style="flex:1; min-width:160px;" placeholder="Libellé du défaut"')+
           '<button class="btn small danger-outline" data-action="wz-del" data-path="'+esc(base)+'" data-i="'+i+'" title="Retirer">✕</button></div>';
-      }).join('')+'</div><button class="btn small" data-action="wz-add" data-path="'+esc(base)+'" data-tpl="[&quot;&quot;,&quot;&quot;]">+ Ajouter un code</button>',
+      }).join('')+'</div><button class="btn small" data-action="wz-add" data-path="'+esc(base)+'" data-tpl="[&quot;&quot;,&quot;&quot;]">+ Ajouter un code</button> '+
+      '<button class="btn small" data-action="wz-codes-from-chokko" data-ligne="'+esc(wzLigne)+'">Copier les postes du suivi CHOKKO ('+chokkoPosteConfigFor(wzLigne).length+')</button>',
       '<button class="btn small" data-action="wz-codes" data-ligne="">Fermer</button>');
   }
   if(chokkoManagePostesOpen) h += chokkoManagePostesModal(chokkoLigne);
@@ -12831,6 +12833,13 @@ async function wzHandleClick(e){
   if(a==='wz-move'){ var arr3 = wzGet(b.dataset.path), k = Number(b.dataset.i), j = k+Number(b.dataset.dir); if(Array.isArray(arr3) && j>=0 && j<arr3.length){ var tmp = arr3[k]; arr3[k] = arr3[j]; arr3[j] = tmp; wzDirty = true; render(); } return true; }
   if(a==='wz-postes'){ chokkoLigne = b.dataset.ligne; chokkoManagePostesOpen = true; render(); return true; }
   if(a==='wz-codes'){ wzLigne = b.dataset.ligne || null; render(); return true; }
+  if(a==='wz-codes-from-chokko'){
+    var wl = b.dataset.ligne, srcW = chokkoPosteConfigFor(wl);
+    if(!srcW.length){ toast('Aucun poste dans le suivi CHOKKO de '+wl+'.', 'error'); return true; }
+    if((wzDraft.codes[wl]||[]).length && !await uiConfirm('Remplacer les codes du coût rebut de '+wl+' par les '+srcW.length+' postes du suivi CHOKKO ?\n\nRien n\'est enregistré avant « Enregistrer ».', {okLabel:'Copier', cancelLabel:'Annuler'})) return true;
+    wzDraft.codes[wl] = srcW.map(function(pp){ return [pp[0], pp[1]]; }); wzDirty = true;
+    toast(srcW.length+' poste(s) copié(s) : pensez à enregistrer.'); render(); return true;
+  }
   if(a==='wz-bom-open'){ var bi = Number(b.dataset.i); wzBomOpen = wzBomOpen===bi ? null : bi; render(); return true; }
   if(a==='wz-bom-add'){ wzDraft.bom.unshift({ref:'', desig:'', comps:[['carter','']]}); wzBomOpen = 0; wzBomSearch = ''; wzDirty = true; render(); var r0 = document.querySelector('[data-wz="bom.0.ref"]'); if(r0) r0.focus(); return true; }
   if(a==='wz-finish'){
@@ -17805,6 +17814,16 @@ app.addEventListener('click', async function(e){
     await save('rebutCodes'); logChange('Coût rebut', 'Code ajouté', chokkoLigne+' · '+nc); render();
     var ni = document.getElementById('rebut-new-code'); if(ni) ni.focus();
     return;
+  }
+  if(e.target.closest('[data-action="rebut-code-from-chokko"]')){
+    var srcP = chokkoPosteConfigFor(chokkoLigne);
+    if(!srcP.length){ toast('Aucun poste dans le suivi CHOKKO de '+chokkoLigne+'.', 'error'); return; }
+    if(rebutCodes(chokkoLigne).length && !await uiConfirm('Remplacer les codes défauts de '+chokkoLigne+' par les '+srcP.length+' postes du suivi CHOKKO ?\n\nLes montants déjà saisis sont conservés.', {okLabel:'Copier', cancelLabel:'Annuler'})) return;
+    DATA.rebutCodes = DATA.rebutCodes || {};
+    DATA.rebutCodes[chokkoLigne] = srcP.map(function(pp){ return [pp[0], pp[1]]; });
+    await save('rebutCodes'); logChange('Coût rebut', 'Codes copiés du suivi CHOKKO', chokkoLigne+' ('+srcP.length+')');
+    toast(srcP.length+' poste'+(srcP.length>1?'s':'')+' copié'+(srcP.length>1?'s':'')+' dans le suivi rebut.');
+    render(); return;
   }
   if(e.target.closest('[data-action="rebut-code-reset"]')){
     if(!await uiConfirm('Remettre la liste d\'origine des codes défauts pour '+chokkoLigne+' ?\n\nLes montants déjà saisis sont conservés.')) return;
