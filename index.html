@@ -10311,10 +10311,28 @@ function chokkoManagePostesModal(ligne){
     '<div style="margin-top:16px; padding-top:14px; border-top:1px solid var(--border); display:flex; gap:8px; align-items:flex-end;">'+
       '<label class="field" style="flex:0 0 110px;">Code<input type="text" id="chokko-new-poste-code" placeholder="OP1234"></label>'+
       '<label class="field" style="flex:1;">Libellé<input type="text" id="chokko-new-poste-label" placeholder="Nom du poste"></label>'+
-      '<button class="btn primary" data-action="chokko-poste-add" data-ligne="'+ligne+'">+ Ajouter</button>'+
+      '<button class="btn primary" data-action="chokko-poste-add" data-ligne="'+ligne+'" style="white-space:nowrap;">+ Ajouter</button>'+
     '</div>'+
+    chokkoCopyPostesHtml(ligne, config)+
     '<div class="actions-row" style="margin-top:18px;"><button class="btn primary" data-action="chokko-manage-postes-close">Fermer</button></div>'+
     '</div></div>';
+}
+// Copier la liste des postes de cette ligne vers d'autres lignes du secteur (ex. MCU1 -> MCU2, MCU3)
+function chokkoCopyPostesHtml(ligne, config){
+  var others = chokkoLines().filter(function(l){ return l!==ligne; });
+  if(!others.length) return '';
+  return '<div style="margin-top:16px; padding-top:14px; border-top:1px solid var(--border);">'+
+    '<div style="font-weight:600; font-size:13px; margin-bottom:4px;">Copier ces postes vers d\'autres lignes</div>'+
+    '<p class="tiny" style="margin:0 0 8px;">Les postes des lignes cochées seront remplacés par les '+config.length+' poste(s) de '+esc(ligne)+'. Les valeurs déjà saisies ne sont pas effacées.</p>'+
+    '<div style="display:flex; flex-wrap:wrap; gap:6px 14px; margin-bottom:10px;">'+
+      '<label style="display:flex; align-items:center; gap:5px; font-size:13px; font-weight:600;"><input type="checkbox" id="chokko-copy-all"> Toutes</label>'+
+      others.map(function(l){
+        var n = ((DATA.chokkoPosteConfig && DATA.chokkoPosteConfig[l]) || CHOKKO_CONFIG[l] || []).length;
+        return '<label style="display:flex; align-items:center; gap:5px; font-size:13px;"><input type="checkbox" class="chokko-copy-target" value="'+esc(l)+'"> '+esc(l)+' <span class="tiny">('+n+' poste'+(n>1?'s':'')+')</span></label>';
+      }).join('')+
+    '</div>'+
+    '<button class="btn" data-action="chokko-postes-copy" data-ligne="'+esc(ligne)+'"'+(config.length?'':' disabled title="Aucun poste à copier"')+'>Copier les postes</button>'+
+  '</div>';
 }
 function chokkoImportModal(){
   return '<div class="modal-overlay chokko-import-backdrop">'+
@@ -17873,6 +17891,25 @@ app.addEventListener('click', async function(e){
       await save('chokkoPosteConfig');
       await handleDeleteChokkoPosteRow(rmLigne, rmPoste[0]);
     }
+    return;
+  }
+  if(e.target.id==='chokko-copy-all'){
+    document.querySelectorAll('.chokko-copy-target').forEach(function(c){ c.checked = e.target.checked; });
+    return;
+  }
+  if(e.target.closest('[data-action="chokko-postes-copy"]')){
+    var cpLigne = e.target.closest('[data-action="chokko-postes-copy"]').dataset.ligne;
+    var targets = Array.prototype.slice.call(document.querySelectorAll('.chokko-copy-target:checked')).map(function(c){ return c.value; });
+    if(!targets.length){ toast('Cochez au moins une ligne de destination.', 'error'); return; }
+    var src = chokkoPosteConfigFor(cpLigne);
+    var withPostes = targets.filter(function(l){ return ((DATA.chokkoPosteConfig && DATA.chokkoPosteConfig[l]) || CHOKKO_CONFIG[l] || []).length; });
+    if(withPostes.length && !(await uiConfirm('Les postes de '+withPostes.join(', ')+' seront remplacés par ceux de '+cpLigne+' ('+src.length+' poste'+(src.length>1?'s':'')+').\n\nLes valeurs déjà saisies sont conservées.', {okLabel:'Copier', cancelLabel:'Annuler'}))) return;
+    if(!DATA.chokkoPosteConfig) DATA.chokkoPosteConfig = {};
+    targets.forEach(function(l){ DATA.chokkoPosteConfig[l] = src.map(function(p){ return [p[0], p[1]]; }); });
+    await save('chokkoPosteConfig');
+    logChange('CHOKKO', 'Postes copiés', cpLigne+' → '+targets.join(', ')+' ('+src.length+' postes)');
+    toast(src.length+' poste'+(src.length>1?'s':'')+' copié'+(src.length>1?'s':'')+' vers '+targets.join(', ')+'.');
+    render();
     return;
   }
   if(e.target.closest('[data-action="chokko-poste-add"]')){
